@@ -1665,3 +1665,95 @@ html[data-theme="light"] select {
   background: rgba(255, 255, 255, .72);
   backdrop-filter: blur(10px)
 }
+
+/* Mobile responsive fix */
+@media (max-width: 860px) {
+  .layout {
+    flex-direction: column
+  }
+
+  .sidebar {
+    width: 100%;
+    height: auto;
+    position: static;
+    padding: 14px
+  }
+
+  .sidebar nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px
+  }
+
+  .sidebar nav a {
+    padding: 8px 10px;
+    font-size: 13px
+  }
+
+  .safety-card {
+    display: none
+  }
+
+  .main {
+    width: 100%
+  }
+
+  .topbar {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 12px;
+    height: auto
+  }
+
+  .top-actions {
+    flex-wrap: wrap;
+    gap: 6px
+  }
+
+  .top-actions button,
+  .top-actions select {
+    padding: 8px 10px;
+    font-size: 13px
+  }
+
+  .content {
+    flex-direction: column;
+    padding: 12px;
+    gap: 12px
+  }
+
+  .left,
+  .right {
+    width: 100%
+  }
+
+  h1 {
+    font-size: 28px
+  }
+
+  .stats {
+    grid-template-columns: 1fr 1fr
+  }
+
+  .row {
+    flex-wrap: wrap
+  }
+
+  textarea {
+    font-size: 15px
+  }
+}
+
+@media (max-width: 480px) {
+  .stats {
+    grid-template-columns: 1fr 1fr
+  }
+
+  .brand-sub {
+    display: none
+  }
+
+  .user-row small {
+    word-break: break-all
+  }
+}

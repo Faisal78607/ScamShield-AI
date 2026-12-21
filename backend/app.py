@@ -265,6 +265,28 @@ def history_api():
     return jsonify({"ok": True})
 
 
+
+@app.route("/api/history/cleanup", methods=["POST"])
+def history_cleanup():
+    user = current_user()
+    if not user:
+        return jsonify({"error": "Login required."}), 401
+    data = request.get_json(silent=True) or {}
+    days = data.get("days")
+    if days not in (7, 30, 90):
+        return jsonify({"ok": True, "deleted": 0})
+    from datetime import timedelta
+    cutoff = (datetime.now() - timedelta(days=days)).isoformat()
+    conn = get_db()
+    cur = conn.execute(
+        "DELETE FROM history WHERE user_id = ? AND created_at < ?", (user["id"], cutoff)
+    )
+    conn.commit()
+    deleted = cur.rowcount
+    conn.close()
+    return jsonify({"ok": True, "deleted": deleted})
+
+
 @app.route("/api/history/<int:item_id>", methods=["DELETE"])
 def delete_history_item(item_id):
     user = current_user()
@@ -426,7 +448,63 @@ def analyze_url():
     url = (data.get("url") or data.get("message") or "").strip()
     if not url:
         return jsonify({"error": "Please enter a link to check."}), 400
-    return jsonify(analyse_text(url))
+
+    from urllib.parse import urlparse
+    candidate = url if "://" in url else "http://" + url
+    parsed = urlparse(candidate)
+    host = (parsed.hostname or "").lower()
+    details = []
+    score = 0
+
+    def check(condition, bad_label, good_label, points):
+        nonlocal score
+        if condition:
+            details.append({"label": bad_label, "status": "bad"})
+            score += points
+        else:
+            details.append({"label": good_label, "status": "good"})
+
+    check(parsed.scheme != "https", "Not using HTTPS (no secure connection)", "Uses HTTPS secure connection", 15)
+    check(bool(re.match(r"^\d+\.\d+\.\d+\.\d+$", host)), "Website address is a raw IP number", "Website has a proper domain name", 25)
+    check("@" in url, "Contains @ symbol (can hide the real destination)", "No @ symbol trick", 20)
+    check(host.count("-") >= 2, "Domain has many hyphens (common in fake sites)", "Domain name looks normal", 12)
+    check(host.count(".") >= 3, "Too many subdomains (can hide the real site)", "Normal number of subdomains", 12)
+    check(bool(re.search(r"\.(xyz|top|click|online|site|info|live|buzz|zip)$", host)),
+          "Suspicious domain ending (often used for scams)", "Common domain ending", 18)
+    check(any(x in host for x in ["bit.ly", "tinyurl", "t.co", "rb.gy", "goo.gl"]),
+          "Shortened link (real destination is hidden)", "Full link, destination is visible", 20)
+    brands = ["hbl", "meezan", "ubl", "mcb", "jazzcash", "easypaisa", "paypal", "google", "facebook", "whatsapp"]
+    brand_hit = [b for b in brands if b in host and not host.endswith(b + ".com") and not host.endswith(b + ".com.pk")]
+    check(bool(brand_hit), f"Uses brand name '{brand_hit[0]}' but is not the official site" if brand_hit else "",
+          "No brand impersonation detected", 25)
+    check(any(w in url.lower() for w in ["login", "verify", "secure", "update", "confirm", "account"]),
+          "Link contains login/verify pressure words", "No login/verify pressure words", 10)
+    check(len(url) > 75, "Link is unusually long", "Link length is normal", 8)
+    check("xn--" in host, "Punycode domain (can imitate real websites)", "No punycode imitation", 20)
+
+    score = min(score, 97)
+    if score >= 45:
+        category, risk = "Dangerous Link - Do Not Open", "High"
+        advice = "Do not open this link and do not enter any details. Open the official app or website yourself instead."
+    elif score >= 20:
+        category, risk = "Suspicious Link - Be Careful", "Medium"
+        advice = "This link has warning signs. Verify through the official app or website before opening it."
+    else:
+        category, risk = "Link Looks Normal", "Low"
+        advice = "No major warning signs found in the link structure. Still, never enter OTP codes or passwords from a link someone sent you."
+
+    result = analyse_text(url)
+    return jsonify({
+        "category": category,
+        "risk_level": risk,
+        "confidence": max(55, min(97, 55 + score // 2)) if risk != "Low" else max(60, 92 - score),
+        "warning_signs": [d["label"] for d in details if d["status"] == "bad"] or ["No major link warning signs"],
+        "advice": advice,
+        "ml_label": result.get("ml_label"),
+        "ml_confidence": result.get("ml_confidence"),
+        "url_details": details,
+        "host": host,
+    })
 
 
 @app.route("/api/analyze/image", methods=["POST"])
