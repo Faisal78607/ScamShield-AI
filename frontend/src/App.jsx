@@ -65,7 +65,7 @@ function App() {
   ]);
 
   useEffect(() => {
-    fetch("http://127.0.0.1:5000/api/health")
+    fetch(`${import.meta.env.VITE_API_URL || "http://127.0.0.1:5000"}/api/health`)
       .then((res) => res.json())
       .then((data) => setStatus(data.status === "ok" ? "ready" : "offline"))
       .catch(() => setStatus("offline"));
@@ -83,13 +83,13 @@ function App() {
   useEffect(() => {
     if (!token) return;
     if (autoDelete !== "never") {
-      fetch("http://127.0.0.1:5000/api/history/cleanup", {
+      fetch(`${import.meta.env.VITE_API_URL || "http://127.0.0.1:5000"}/api/history/cleanup`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ days: Number(autoDelete) }),
       }).catch(() => {});
     }
-    fetch("http://127.0.0.1:5000/api/history", {
+    fetch(`${import.meta.env.VITE_API_URL || "http://127.0.0.1:5000"}/api/history`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((res) => res.json())
@@ -99,7 +99,7 @@ function App() {
 
   useEffect(() => {
     if (page !== "Admin Panel" || !token) return;
-    fetch("http://127.0.0.1:5000/api/admin/stats", {
+    fetch(`${import.meta.env.VITE_API_URL || "http://127.0.0.1:5000"}/api/admin/stats`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((res) => res.json())
@@ -116,7 +116,7 @@ function App() {
   async function analyse() {
     if (!message.trim()) return;
     try {
-      const res = await fetch(`http://127.0.0.1:5000/api/analyze/${page === "URL Analyzer" ? "url" : "message"}`, {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || "http://127.0.0.1:5000"}/api/analyze/${page === "URL Analyzer" ? "url" : "message"}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message, url: message, language }),
@@ -125,7 +125,7 @@ function App() {
       setResult(data);
       setFeedbackSent(false);
       if (!privacyMode && token && data.category) {
-        fetch("http://127.0.0.1:5000/api/history", {
+        fetch(`${import.meta.env.VITE_API_URL || "http://127.0.0.1:5000"}/api/history`, {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
           body: JSON.stringify({ message, category: data.category, risk_level: data.risk_level, confidence: data.confidence }),
@@ -186,7 +186,7 @@ function App() {
   }
 
   function sendFeedback(isCorrect) {
-    fetch("http://127.0.0.1:5000/api/feedback", {
+    fetch(`${import.meta.env.VITE_API_URL || "http://127.0.0.1:5000"}/api/feedback`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -208,7 +208,7 @@ function App() {
     if (!q) return;
     setChat((prev) => [...prev, { from: "user", text: q }]);
     setChatInput("");
-    fetch("http://127.0.0.1:5000/api/assistant/chat", {
+    fetch(`${import.meta.env.VITE_API_URL || "http://127.0.0.1:5000"}/api/assistant/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ question: q, language, last_result: result }),
@@ -249,7 +249,7 @@ function App() {
     const form = new FormData();
     form.append("image", file);
     try {
-      const res = await fetch("http://127.0.0.1:5000/api/analyze/image", {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || "http://127.0.0.1:5000"}/api/analyze/image`, {
         method: "POST",
         body: form,
       });
@@ -265,7 +265,7 @@ function App() {
   async function submitAuth(e) {
     e.preventDefault();
     try {
-      const res = await fetch(`http://127.0.0.1:5000/api/auth/${authMode}`, {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || "http://127.0.0.1:5000"}/api/auth/${authMode}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(authForm),
@@ -290,7 +290,7 @@ function App() {
   function clearHistory() {
     setHistory([]);
     if (token) {
-      fetch("http://127.0.0.1:5000/api/history", {
+      fetch(`${import.meta.env.VITE_API_URL || "http://127.0.0.1:5000"}/api/history`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       }).catch(() => {});
@@ -563,7 +563,7 @@ function App() {
                         onClick={async () => {
                           setRetraining(true);
                           try {
-                            const res = await fetch("http://127.0.0.1:5000/api/admin/retrain", {
+                            const res = await fetch(`${import.meta.env.VITE_API_URL || "http://127.0.0.1:5000"}/api/admin/retrain`, {
                               method: "POST",
                               headers: { Authorization: `Bearer ${token}` },
                             });
